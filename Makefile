@@ -5,7 +5,7 @@
 
 .PHONY: all sync build rebuild test lint lint-check format format-check \
         typecheck qa clean distclean wheel sdist dist check publish-test \
-        publish upgrade coverage coverage-html docs release help
+        publish upgrade coverage coverage-html docs release bench help
 
 MOJO_ROOT := src/mdsp/_mojo
 MOJO_SRC := $(shell find $(MOJO_ROOT) -name '*.mojo')
@@ -33,25 +33,30 @@ rebuild:
 test: build
 	@uv run pytest -v
 
+# Time per-frame tick against 64-frame process through the C ABI shims.
+# Optional: BENCH_UNITS="Svf Reverb" (mono units) and BENCH_CPU=N (Linux core).
+bench: sync
+	@uv run python scripts/bench_c_abi.py $(if $(BENCH_CPU),--cpu $(BENCH_CPU)) $(BENCH_UNITS)
+
 # Lint with ruff (applies fixes)
 lint:
-	@uv run ruff check --fix src/ tests/ examples/ scripts/hatch_build.py
+	@uv run ruff check --fix src/ tests/ examples/ scripts/
 
 # Lint with ruff (check only, no fixes)
 lint-check:
-	@uv run ruff check src/ tests/ examples/ scripts/hatch_build.py
+	@uv run ruff check src/ tests/ examples/ scripts/
 
 # Format with ruff
 format:
-	@uv run ruff format src/ tests/ examples/ scripts/hatch_build.py
+	@uv run ruff format src/ tests/ examples/ scripts/
 
 # Check formatting without modifying files
 format-check:
-	@uv run ruff format --check src/ tests/ examples/ scripts/hatch_build.py
+	@uv run ruff format --check src/ tests/ examples/ scripts/
 
 # Type check with mypy
 typecheck:
-	@uv run mypy src/mdsp scripts/hatch_build.py
+	@uv run mypy src/mdsp scripts/
 
 # Run a full quality assurance check (non-mutating; mirrors CI)
 qa: lint-check format-check typecheck test
@@ -140,6 +145,7 @@ help:
 	@echo "  build        - Sync environment and build the Mojo extension"
 	@echo "  rebuild      - Force a rebuild of the Mojo extension"
 	@echo "  test         - Build, then run Python, doctest and Mojo tests"
+	@echo "  bench        - Time C ABI kernels, tick vs process (BENCH_UNITS, BENCH_CPU)"
 	@echo "  lint         - Lint with ruff (applies fixes)"
 	@echo "  lint-check   - Lint with ruff (check only)"
 	@echo "  format       - Format with ruff"

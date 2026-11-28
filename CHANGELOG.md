@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `tests/test_c_abi.py` builds every unit as a plain object through an `abi("C")` shim (`scripts/c_abi.py`), then links them into one shared library without the Mojo runtime. This is the form a C or C++ host such as gen-dsp would link. The objects need only libc, libm and three `KGEN_CompilerRT_*` symbols, which a C++ stub supplies. The names are private to the Mojo runtime, so the stub's signatures were read from call sites in the objects. Tests run all three. A fourth runtime symbol fails the test. `fprintf` is reached only when a checked `List` index fails in `Reverb`. Mojo then prints the assertion to stdout and traps, which crashes a plugin host. The shims match `_core` bit for bit when built with the same flags. Their output is identical whether run in 1-frame blocks, 64-frame blocks or a single call. `Player` also exports `player_load`, which copies a planar source into the kernel. The copy allocates, so a host must call it off the audio thread.
+
+- `make bench` (`scripts/bench_c_abi.py`) times per-frame `tick` against 64-frame `process` through the shims. On Linux it pins the benchmark to one core and samples that core's clock during the run. Within one session, absolute times moved 2-3x with machine state, but the tick/process ratio held.
+
+### Changed
+
+- `make lint`, `lint-check`, `format`, `format-check` and `typecheck` cover all of `scripts/`, not only `hatch_build.py`.
+
 ## [0.2.0] - 2026-09-19
 
 ### Added

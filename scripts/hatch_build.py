@@ -53,10 +53,8 @@ def _mojo_env() -> dict[str, str]:
     return env
 
 
-def compile_extension(output: Path) -> None:
-    """Build ``_core.mojo`` into the shared library *output*."""
-    from mojo.run import subprocess_run_mojo
-
+def target_flags() -> list[str]:
+    """``mojo build`` flags for floating point, the target CPU and, on macOS, the OS."""
     cpu = os.environ.get("MDSP_TARGET_CPU") or DEFAULT_TARGET_CPU.get(
         platform.machine()
     )
@@ -64,7 +62,7 @@ def compile_extension(output: Path) -> None:
         raise RuntimeError(
             f"no default target CPU for {platform.machine()}; set MDSP_TARGET_CPU"
         )
-    args = ["build", "--emit", "shared-lib", *MOJO_FLAGS]
+    args = [*MOJO_FLAGS]
     if cpu != "host":
         args += ["--target-cpu", cpu]
     if sys.platform == "darwin":
@@ -73,6 +71,14 @@ def compile_extension(output: Path) -> None:
         target = _macos_target()
         os.environ["MACOSX_DEPLOYMENT_TARGET"] = target
         args += ["--target-triple", f"{platform.machine()}-apple-macosx{target}"]
+    return args
+
+
+def compile_extension(output: Path) -> None:
+    """Build ``_core.mojo`` into the shared library *output*."""
+    from mojo.run import subprocess_run_mojo
+
+    args = ["build", "--emit", "shared-lib", *target_flags()]
     args += ["-I", str(MOJO_ROOT), str(MOJO_ROOT / "_core.mojo"), "-o", str(output)]
     subprocess_run_mojo(args, check=True)
 
