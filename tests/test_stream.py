@@ -17,8 +17,21 @@ from mdsp import Gain, Graph, Saw, Stream, Svf, output_devices
 SR = 48000.0
 
 has_portaudio = ctypes.util.find_library("portaudio") is not None
+
+
+def _portaudio_initializes() -> bool:
+    """PortAudio can be installed yet fail Pa_Initialize, as on CI runners."""
+    if not has_portaudio:
+        return False
+    try:
+        output_devices()
+    except Exception:  # noqa: BLE001 - any failure means PortAudio is unusable
+        return False
+    return True
+
+
 needs_portaudio = pytest.mark.skipif(
-    not has_portaudio, reason="PortAudio not installed"
+    not _portaudio_initializes(), reason="PortAudio not installed or not usable"
 )
 
 

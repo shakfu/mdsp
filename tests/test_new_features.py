@@ -363,7 +363,20 @@ def _has_input_device() -> bool:
     return True
 
 
-@pytest.mark.skipif(not has_portaudio, reason="PortAudio not installed")
+def _portaudio_initializes() -> bool:
+    """PortAudio can be installed yet fail Pa_Initialize, as on CI runners."""
+    if not has_portaudio:
+        return False
+    try:
+        input_devices()
+    except Exception:  # noqa: BLE001 - any failure means PortAudio is unusable
+        return False
+    return True
+
+
+@pytest.mark.skipif(
+    not _portaudio_initializes(), reason="PortAudio not installed or not usable"
+)
 def test_input_devices_are_listed_separately():
     for device in input_devices():
         assert device["max_input_channels"] >= 1
