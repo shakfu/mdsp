@@ -105,6 +105,5 @@ jobs:
         run: |
           # Outside the checkout, so the source tree is not importable.
           cp -r tests "$RUNNER_TEMP/tests"
-          rm "$RUNNER_TEMP/tests/test_mojo_kernels.py" "$RUNNER_TEMP/tests/test_packaging.py"
           cd "$RUNNER_TEMP"
-          venv/bin/python -m pytest -p no:cacheprovider tests
+          venv/bin/python -m pytest -p no:cacheprovider -m "not build" tests

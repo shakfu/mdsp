@@ -6,15 +6,21 @@ import sys
 
 import pytest
 
-import hatch_build
 import mdsp
 
-pytestmark = pytest.mark.skipif(
-    sys.platform != "linux", reason="checks ELF runpaths; macOS is covered by wheel CI"
-)
+# `hatch_build` needs hatchling, so it is imported inside the test.
+pytestmark = [
+    pytest.mark.build,
+    pytest.mark.skipif(
+        sys.platform != "linux",
+        reason="checks ELF runpaths; macOS is covered by wheel CI",
+    ),
+]
 
 
 def test_bundled_extension_loads_its_own_runtime(tmp_path):
+    import hatch_build
+
     ext = tmp_path / "_core.so"
     hatch_build.compile_extension(ext)
     copied = hatch_build.bundle_runtime(ext)

@@ -19,7 +19,10 @@ import numpy as np
 import pytest
 
 import mdsp
-from c_abi import STUBBED, UNITS, build_object, build_objects, write_stubs
+
+# Needs the source tree and the Mojo compiler. `scripts/` imports stay inside
+# the tests so the module collects, and deselects, without them.
+pytestmark = pytest.mark.build
 
 SR = 48000.0
 FRAMES = 4096
@@ -93,6 +96,8 @@ def _undefined(obj: Path) -> set[str]:
 
 @pytest.fixture(scope="module")
 def objects(tmp_path_factory) -> dict[str, Path]:
+    from c_abi import UNITS, build_objects
+
     return build_objects(list(UNITS), tmp_path_factory.mktemp("c_abi"))
 
 
@@ -101,6 +106,8 @@ def lib(objects) -> ctypes.CDLL:
     cxx = shutil.which("c++")
     if cxx is None:
         pytest.skip("no C++ compiler")
+    from c_abi import write_stubs
+
     out = next(iter(objects.values())).parent
     stubs = write_stubs(out)
     so = out / ("kernels.dylib" if sys.platform == "darwin" else "kernels.so")
@@ -122,6 +129,8 @@ class Shim:
     """One kernel instance behind the C ABI, in memory owned by Python."""
 
     def __init__(self, lib: ctypes.CDLL, name: str, channels: int) -> None:
+        from c_abi import UNITS
+
         self.wide = UNITS[name]
         self.channels = channels
         self._fn = lambda op, res, *args: self._bind(
@@ -172,6 +181,8 @@ class Shim:
 
 def _setup(name: str):
     """A Python unit, its input, modulation signal and `Player` source."""
+    from c_abi import UNITS
+
     kwargs, mod, change = CASES[name]
     channels = 2 if UNITS[name] else 1
     rng = np.random.default_rng(sum(map(ord, name)))
@@ -214,12 +225,16 @@ def _mod_addresses(unit, mod: str | None, m: np.ndarray | None) -> list[int]:
 
 
 def test_every_registered_unit_has_a_case():
+    from c_abi import UNITS
+
     assert set(UNITS) == set(CASES)
 
 
 def test_only_stubbed_runtime_symbols(objects):
     if shutil.which("nm") is None:
         pytest.skip("no nm")
+    from c_abi import STUBBED
+
     needed = {
         s
         for obj in objects.values()
@@ -305,6 +320,8 @@ def bounds_probe(tmp_path_factory) -> Path:
     cxx = shutil.which("c++")
     if cxx is None:
         pytest.skip("no C++ compiler")
+    from c_abi import build_object, write_stubs
+
     out = tmp_path_factory.mktemp("bounds")
     src = out / "probe.mojo"
     src.write_text(BOUNDS_PROBE)

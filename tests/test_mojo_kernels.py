@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from hatch_build import MOJO_FLAGS
+# `hatch_build` needs hatchling, so it is imported inside the test.
+pytestmark = pytest.mark.build
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
     ids=lambda p: p.name,
 )
 def test_mojo(test_file):
+    from hatch_build import MOJO_FLAGS
+
     mojo = shutil.which("mojo", path=str(Path(sys.executable).parent)) or shutil.which(
         "mojo"
     )
